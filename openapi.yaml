@@ -1,0 +1,716 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Weather application API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: weather
+    description: Weather data endpoints
+  - name: locations
+    description: Saved locations management
+  - name: geocode
+    description: Location search and geocoding
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /weather/current:
+    get:
+      operationId: getCurrentWeather
+      tags: [weather]
+      summary: Get current weather conditions
+      description: Returns comprehensive real-time weather data for a location including all 25 metrics
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: locationName
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Current weather data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentWeather"
+        "400":
+          description: Invalid parameters
+
+  /weather/forecast:
+    get:
+      operationId: getWeatherForecast
+      tags: [weather]
+      summary: Get multi-day weather forecast
+      description: Returns daily and hourly forecast data up to 16 days
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 7
+      responses:
+        "200":
+          description: Forecast data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeatherForecast"
+
+  /weather/hourly:
+    get:
+      operationId: getHourlyWeather
+      tags: [weather]
+      summary: Get hourly weather data
+      description: Returns detailed hourly weather for the next 48 hours
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Hourly weather data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HourlyWeather"
+
+  /weather/historical:
+    get:
+      operationId: getHistoricalWeather
+      tags: [weather]
+      summary: Get historical weather data
+      description: Returns historical weather data for a date range (up to 3 weeks back)
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Historical weather data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoricalWeather"
+
+  /weather/air-quality:
+    get:
+      operationId: getAirQuality
+      tags: [weather]
+      summary: Get air quality data
+      description: Returns current and forecast air quality metrics including AQI, PM2.5, PM10, and pollen counts
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Air quality data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AirQuality"
+
+  /geocode/search:
+    get:
+      operationId: searchLocations
+      tags: [geocode]
+      summary: Search for locations by name
+      description: Returns a list of matching locations with coordinates
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of matching locations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GeoLocation"
+
+  /locations:
+    get:
+      operationId: getSavedLocations
+      tags: [locations]
+      summary: Get all saved locations
+      description: Returns all user-saved weather locations
+      responses:
+        "200":
+          description: List of saved locations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SavedLocation"
+
+    post:
+      operationId: addSavedLocation
+      tags: [locations]
+      summary: Add a saved location
+      description: Save a new weather location
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SavedLocationInput"
+      responses:
+        "201":
+          description: Location saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedLocation"
+        "400":
+          description: Invalid input
+
+  /locations/{id}:
+    delete:
+      operationId: deleteSavedLocation
+      tags: [locations]
+      summary: Remove a saved location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Location removed
+        "404":
+          description: Location not found
+
+  /locations/{id}/weather:
+    get:
+      operationId: getSavedLocationWeather
+      tags: [locations]
+      summary: Get current weather for a saved location
+      description: Returns current weather data for a user-saved location
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Current weather for saved location
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedLocationWeather"
+        "404":
+          description: Location not found
+
+  /locations/weather/all:
+    get:
+      operationId: getAllLocationsWeather
+      tags: [locations]
+      summary: Get weather summary for all saved locations
+      description: Returns current weather snapshot for every saved location at once
+      responses:
+        "200":
+          description: Weather for all saved locations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SavedLocationWeather"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    CurrentWeather:
+      type: object
+      required:
+        - locationName
+        - latitude
+        - longitude
+        - timezone
+        - current
+      properties:
+        locationName:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        timezone:
+          type: string
+        current:
+          $ref: "#/components/schemas/WeatherMetrics"
+
+    WeatherMetrics:
+      type: object
+      required:
+        - temperature
+        - feelsLike
+        - tempHigh
+        - tempLow
+        - humidity
+        - pressure
+        - windSpeed
+        - windDirection
+        - windGusts
+        - uvIndex
+        - uvCategory
+        - visibility
+        - dewPoint
+        - cloudCover
+        - precipitationChance
+        - precipitationAmount
+        - sunrise
+        - sunset
+        - moonPhase
+        - moonIllumination
+        - weatherCode
+        - weatherDescription
+        - isDay
+        - ceilingHeight
+        - solarRadiation
+        - wetBulbTemperature
+        - comfortIndex
+        - summary
+      properties:
+        temperature:
+          type: number
+        feelsLike:
+          type: number
+        tempHigh:
+          type: number
+        tempLow:
+          type: number
+        humidity:
+          type: number
+        pressure:
+          type: number
+        pressureTrend:
+          type: string
+        windSpeed:
+          type: number
+        windDirection:
+          type: number
+        windDirectionLabel:
+          type: string
+        windGusts:
+          type: number
+        uvIndex:
+          type: number
+        uvCategory:
+          type: string
+        visibility:
+          type: number
+        dewPoint:
+          type: number
+        cloudCover:
+          type: number
+        precipitationChance:
+          type: number
+        precipitationAmount:
+          type: number
+        sunrise:
+          type: string
+        sunset:
+          type: string
+        moonPhase:
+          type: number
+        moonPhaseName:
+          type: string
+        moonIllumination:
+          type: number
+        weatherCode:
+          type: integer
+        weatherDescription:
+          type: string
+        isDay:
+          type: boolean
+        ceilingHeight:
+          type: ["number", "null"]
+        solarRadiation:
+          type: ["number", "null"]
+        wetBulbTemperature:
+          type: ["number", "null"]
+        comfortIndex:
+          type: number
+        summary:
+          type: string
+
+    DailyForecast:
+      type: object
+      required:
+        - date
+        - tempHigh
+        - tempLow
+        - precipitationChance
+        - precipitationAmount
+        - weatherCode
+        - weatherDescription
+        - windSpeed
+        - uvIndex
+        - sunrise
+        - sunset
+        - humidity
+      properties:
+        date:
+          type: string
+        tempHigh:
+          type: number
+        tempLow:
+          type: number
+        precipitationChance:
+          type: number
+        precipitationAmount:
+          type: number
+        weatherCode:
+          type: integer
+        weatherDescription:
+          type: string
+        windSpeed:
+          type: number
+        uvIndex:
+          type: number
+        sunrise:
+          type: string
+        sunset:
+          type: string
+        humidity:
+          type: number
+        moonPhase:
+          type: number
+
+    HourlyDataPoint:
+      type: object
+      required:
+        - time
+        - temperature
+        - precipitationChance
+        - weatherCode
+        - windSpeed
+        - humidity
+        - isDay
+      properties:
+        time:
+          type: string
+        temperature:
+          type: number
+        feelsLike:
+          type: number
+        precipitationChance:
+          type: number
+        precipitationAmount:
+          type: number
+        weatherCode:
+          type: integer
+        windSpeed:
+          type: number
+        windDirection:
+          type: number
+        humidity:
+          type: number
+        cloudCover:
+          type: number
+        uvIndex:
+          type: number
+        isDay:
+          type: integer
+
+    WeatherForecast:
+      type: object
+      required:
+        - locationName
+        - latitude
+        - longitude
+        - timezone
+        - daily
+      properties:
+        locationName:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        timezone:
+          type: string
+        daily:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyForecast"
+
+    HourlyWeather:
+      type: object
+      required:
+        - locationName
+        - latitude
+        - longitude
+        - timezone
+        - hourly
+      properties:
+        locationName:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        timezone:
+          type: string
+        hourly:
+          type: array
+          items:
+            $ref: "#/components/schemas/HourlyDataPoint"
+
+    HistoricalDayData:
+      type: object
+      required:
+        - date
+        - tempHigh
+        - tempLow
+        - tempMean
+        - precipitationSum
+        - windSpeed
+        - weatherCode
+      properties:
+        date:
+          type: string
+        tempHigh:
+          type: number
+        tempLow:
+          type: number
+        tempMean:
+          type: number
+        precipitationSum:
+          type: number
+        windSpeed:
+          type: number
+        weatherCode:
+          type: integer
+        sunshine:
+          type: ["number", "null"]
+
+    HistoricalWeather:
+      type: object
+      required:
+        - latitude
+        - longitude
+        - timezone
+        - days
+      properties:
+        latitude:
+          type: number
+        longitude:
+          type: number
+        timezone:
+          type: string
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoricalDayData"
+
+    AirQuality:
+      type: object
+      required:
+        - latitude
+        - longitude
+        - aqi
+        - aqiCategory
+        - pm25
+        - pm10
+        - pollenTree
+        - pollenGrass
+        - pollenWeed
+        - fireRisk
+      properties:
+        latitude:
+          type: number
+        longitude:
+          type: number
+        aqi:
+          type: number
+        aqiCategory:
+          type: string
+        pm25:
+          type: number
+        pm10:
+          type: number
+        pollenTree:
+          type: ["number", "null"]
+        pollenGrass:
+          type: ["number", "null"]
+        pollenWeed:
+          type: ["number", "null"]
+        fireRisk:
+          type: string
+        ozone:
+          type: ["number", "null"]
+        no2:
+          type: ["number", "null"]
+
+    GeoLocation:
+      type: object
+      required:
+        - id
+        - name
+        - latitude
+        - longitude
+        - country
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        country:
+          type: string
+        admin1:
+          type: ["string", "null"]
+        admin2:
+          type: ["string", "null"]
+        displayName:
+          type: string
+
+    SavedLocation:
+      type: object
+      required:
+        - id
+        - name
+        - latitude
+        - longitude
+        - country
+        - isPrimary
+        - createdAt
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        country:
+          type: string
+        admin1:
+          type: ["string", "null"]
+        isPrimary:
+          type: boolean
+        createdAt:
+          type: string
+
+    SavedLocationInput:
+      type: object
+      required:
+        - name
+        - latitude
+        - longitude
+        - country
+      properties:
+        name:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        country:
+          type: string
+        admin1:
+          type: string
+        isPrimary:
+          type: boolean
+
+    SavedLocationWeather:
+      type: object
+      required:
+        - location
+        - weather
+      properties:
+        location:
+          $ref: "#/components/schemas/SavedLocation"
+        weather:
+          $ref: "#/components/schemas/WeatherMetrics"
